@@ -9,9 +9,8 @@ import 'progress.dart';
 import 'server/browser.dart';
 import 'server/package_root.dart';
 import 'server/server.dart';
+import 'version.dart';
 import 'watcher/file_watcher.dart';
-
-const _version = '0.1.0';
 
 Future<void> runCli(List<String> args) async {
   final parser = ArgParser()
@@ -80,7 +79,7 @@ Future<void> runCli(List<String> args) async {
     return;
   }
   if (opts['version'] as bool) {
-    stdout.writeln('cartographer $_version');
+    stdout.writeln('cartographer $cartographerVersion');
     return;
   }
 
@@ -113,6 +112,7 @@ Future<void> runCli(List<String> args) async {
     );
     stdout.writeln('Wrote ${result.nodes.length} nodes, '
         '${result.edges.length} edges → ${file.path}');
+    _report(result);
     return;
   }
 
@@ -141,6 +141,7 @@ Future<void> runCli(List<String> args) async {
     startupBar.done();
     stdout.writeln(
         'Found ${cached.nodes.length} nodes, ${cached.edges.length} edges.');
+    _report(cached);
   }
 
   // Re-extract on every /data/extracted.js request so source edits show up
@@ -215,4 +216,34 @@ Future<void> runCli(List<String> args) async {
   // Force-exit so any lingering keep-alive sockets or analyzer isolates
   // don't keep us alive past the explicit Ctrl-C.
   exit(0);
+}
+
+/// Says what the extraction could not do: nothing found at all, or
+/// navigation it saw but could not follow to a screen.
+void _report(SitemapResult result) {
+  if (result.nodes.isEmpty) {
+    stderr.writeln('Warning: no screens or navigation found — the map will '
+        'be empty.\n'
+        'Cartographer reads Navigator.push* calls with a MaterialPageRoute '
+        '(or similar),\n'
+        'helpers that wrap them, and go_router route tables. Named Navigator '
+        'routes,\n'
+        'auto_route and typed go_router routes are not supported yet; see\n'
+        '"What it doesn\'t (yet)" in the README.');
+  }
+  final notes = (result.meta['notes'] as List?) ?? const [];
+  for (final note in notes) {
+    stdout.writeln('Note: $note');
+  }
+  final unresolved = (result.meta['unresolved'] as List?) ?? const [];
+  if (unresolved.isEmpty) return;
+  final one = unresolved.length == 1;
+  stdout
+      .writeln('${unresolved.length} navigation ${one ? 'target' : 'targets'} '
+          'could not be resolved and ${one ? 'is' : 'are'} not drawn:');
+  for (final item in unresolved.cast<Map>()) {
+    final call = item['call'];
+    stdout.writeln('  ${item['file']}:${item['line']}  '
+        '${call == null ? '' : '$call — '}${item['reason']}');
+  }
 }
