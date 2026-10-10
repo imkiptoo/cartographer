@@ -381,6 +381,13 @@
     btn.classList.toggle('all-active', state.activeCats.size === state.CATEGORIES.length);
   };
 
+  // go_router screens carry the path(s) they are routed at.
+  function routeLine(n) {
+    const routes = n.routes || (n.route ? [n.route] : []);
+    if (routes.length === 0) return '';
+    return `<p class="file-path">${routes.join('<br>')}</p>`;
+  }
+
   function renderInfo() {
     const infoContent = document.getElementById('info-content');
     if (!infoContent) return;
@@ -418,13 +425,13 @@
         }).join('');
         infoContent.innerHTML = `
           <h3>${n.label} <span class="pill" data-cat="${n.cat}">${n.cat}</span></h3>
-          <p class="file-path">${n.file || ''}</p>
+          <p class="file-path">${n.file || ''}</p>${routeLine(n)}
           <div class="conn-label">Path from ${entry.label} (${ordered.length - 1} step${ordered.length - 1 === 1 ? '' : 's'})</div>
           <ul class="conn-list">${stepsHTML}</ul>`;
       } else {
         infoContent.innerHTML = `
           <h3>${n.label} <span class="pill" data-cat="${n.cat}">${n.cat}</span></h3>
-          <p class="file-path">${n.file || ''}</p>
+          <p class="file-path">${n.file || ''}</p>${routeLine(n)}
           <div class="conn-label" style="color:var(--cat-shell, #f94144)">No path from ${entry.label}</div>
           <p class="hint">This node has no incoming edge chain from the entry point.</p>`;
       }
@@ -450,7 +457,7 @@
 
     infoContent.innerHTML = `
       <h3>${n.label} <span class="pill" data-cat="${n.cat}">${n.cat}</span></h3>
-      <p class="file-path">${n.file || ''}</p>
+      <p class="file-path">${n.file || ''}</p>${routeLine(n)}
       <div class="conn-label">Pushes (${outs.length})</div>
       <ul class="conn-list">${listHTML(outs, 'out')}</ul>
       <div class="conn-label">Reached from (${ins.length})</div>
